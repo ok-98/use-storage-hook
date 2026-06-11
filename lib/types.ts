@@ -41,3 +41,18 @@ type UseStorageFnNonNullable = <T>(
 ) => [T, Dispatch<SetStateAction<T>>, () => void];
 
 export type UseStorageFn = UseStorageFnNullable & UseStorageFnNonNullable;
+
+export type UseSuspenseStorageFn = <T>(
+  key: string,
+  initialValue: T
+) => [T, Dispatch<SetStateAction<T>>, () => void];
+
+type UseSuspenseCustomStorageFnBase = <T>(
+  storageName: StorageKey,
+  storage: Exclude<StorageValue, "ssr">,
+  key: string,
+  initialValue: T,
+  parser?: StorageParser<T>
+) => [T, Dispatch<SetStateAction<T>>, () => void];
+
+export type UseSuspenseCustomStorageFn = UseSuspenseCustomStorageFnBase;

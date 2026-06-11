@@ -16,11 +16,21 @@ export class IndexedDBStorage implements Storage {
   private storeName: string;
   private dbPromise: Promise<IDBDatabase> | null = null;
   private cache: Map<string, string> = new Map();
+  private _isReady = false;
+  private _readyResolve!: () => void;
+  readonly ready: Promise<void>;
 
   constructor(dbName: string = "AppStorage", storeName: string = "keyval") {
+    this.ready = new Promise<void>((resolve) => {
+      this._readyResolve = resolve;
+    });
     this.dbName = dbName;
     this.storeName = storeName;
     this.initDB();
+  }
+
+  get isReady(): boolean {
+    return this._isReady;
   }
 
   private async initDB(): Promise<IDBDatabase> {
@@ -45,6 +55,8 @@ export class IndexedDBStorage implements Storage {
     // Populate cache on initialization
     const db = await this.dbPromise;
     await this.populateCache(db);
+    this._isReady = true;
+    this._readyResolve();
 
     return this.dbPromise;
   }
