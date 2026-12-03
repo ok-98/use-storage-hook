@@ -12,6 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `pnpm build` — `tsc` type-check (`noEmit`), then Vite library build into `dist/` (ES + UMD bundles, one `.d.ts` per module via `vite-plugin-dts`)
 
 TypeScript 7 has no JS compiler API: `tsc` uses TS 7, while `vite-plugin-dts` loads `@typescript/typescript6` (keep that dev dep). Type bundling (`bundleTypes`/api-extractor) fails under this setup, so declarations ship unbundled.
+
 - `pnpm test` — Vitest (`test/hooks.test.ts`: jsdom + `fake-indexeddb`; `test/ssr.test.ts`: node env, streaming SSR). Single test: `pnpm vitest run -t "<name>"`
 - `pnpm lint` / `pnpm lint:fix` — oxlint (`.oxlintrc.json`: typescript + react plugins incl. rules-of-hooks/exhaustive-deps; warnings fail `lint`)
 - `pnpm format` / `pnpm format:check` — oxfmt (defaults, no config)
@@ -22,6 +23,7 @@ TypeScript 7 has no JS compiler API: `tsc` uses TS 7, while `vite-plugin-dts` lo
 Only `lib/` ships; `src/` is the demo app. Public API is whatever `lib/index.ts` exports.
 
 **One core, many wrappers.** `lib/use-storage.ts` (`useStorage`) holds all logic; every public hook is a thin wrapper that picks the storage + name and casts to an overloaded function type from `lib/types.ts`:
+
 - `useLocalStorage` / `useSessionStorage` → `baseStorages` in `types.ts`
 - `useCustomStorage` → caller-supplied `Storage` + optional `StorageParser`
 - `useIndexedDBStorage` → `createIndexedDBStorage(dbName, storeName)` with an identity parser (values stored raw, not JSON)
@@ -30,6 +32,7 @@ Only `lib/` ships; `src/` is the demo app. Public API is whatever `lib/index.ts`
   - `suspendUntilReady(storage)` throws `storage.ready` on the client while a storage is loading (duck-typed: `isReady === false` + thenable `ready`). Used by the IndexedDB and custom Suspense hooks. Only works because the storage instance is shared at module level — state created in a suspended render is discarded.
 
 **How `useStorage` works:**
+
 - `useSyncExternalStore` reads `storage.getItem(key)` (raw string) as the snapshot; parsing happens after in a `useMemo`.
 - Change notification is a custom DOM event on `document` named `` `${storageName}-storage-${key}` ``; `setValue`/`removeValue` dispatch it so all hooks sharing name+key re-render. For a still-loading storage (`isLoading`), `subscribe` also fires once on `storage.ready`. No cross-tab sync (no `window` `storage` listener).
 - Functional `setValue` reads the current value from storage, not render state, so consecutive updates compose. Parse failures log and fall back to `initialValue`.

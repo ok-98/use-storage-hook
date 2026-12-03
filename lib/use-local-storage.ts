@@ -14,14 +14,6 @@ import { useStorage } from "./use-storage";
  * @example
  * const [token, setToken, removeToken] = useLocalStorage<string>("auth-token");
  */
-export const useLocalStorage: UseStorageFn = (<T>(
-  key: string,
-  initialValue?: T
-) => {
-  return useStorage<T>(
-    "localStorage",
-    baseStorages.localStorage,
-    key,
-    initialValue
-  );
+export const useLocalStorage: UseStorageFn = (<T>(key: string, initialValue?: T) => {
+  return useStorage<T>("localStorage", baseStorages.localStorage, key, initialValue);
 }) as UseStorageFn;

@@ -39,7 +39,7 @@ export const useSuspenseCustomStorage: UseSuspenseCustomStorageFn = (<T>(
   storage: Storage,
   key: string,
   initialValue: T,
-  parser?: StorageParser<T>
+  parser?: StorageParser<T>,
 ): [T, Dispatch<SetStateAction<T>>, () => void] => {
   throwIfServer();
   suspendUntilReady(storage);
@@ -48,7 +48,7 @@ export const useSuspenseCustomStorage: UseSuspenseCustomStorageFn = (<T>(
     storage,
     key,
     initialValue,
-    parser
+    parser,
   );
   return [value as T, setValue as Dispatch<SetStateAction<T>>, removeValue];
 }) as UseSuspenseCustomStorageFn;

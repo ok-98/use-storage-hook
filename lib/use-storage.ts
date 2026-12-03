@@ -21,7 +21,7 @@ export const useStorage = <T>(
   storage: StorageValue,
   key: string,
   initialValue?: T,
-  customParser?: StorageParser<T>
+  customParser?: StorageParser<T>,
 ) => {
   const { parse, stringify } = customParser ?? (jsonParser as StorageParser<T>);
 
@@ -46,13 +46,13 @@ export const useStorage = <T>(
         document.removeEventListener(eventName, onChange);
       };
     },
-    [eventName, storage]
+    [eventName, storage],
   );
 
   const rawValue = useSyncExternalStore(
     subscribe,
     () => (storage === "ssr" ? undefined : storage.getItem(key)),
-    () => (isDefined(initialValue) ? stringify(initialValue) : undefined)
+    () => (isDefined(initialValue) ? stringify(initialValue) : undefined),
   );
 
   const safeParse = useCallback(
@@ -64,12 +64,12 @@ export const useStorage = <T>(
         return undefined;
       }
     },
-    [key, parse, storageName]
+    [key, parse, storageName],
   );
 
   const storedValue = useMemo(
     () => (isDefined(rawValue) ? safeParse(rawValue) : undefined),
-    [rawValue, safeParse]
+    [rawValue, safeParse],
   );
 
   const setValue: Dispatch<SetStateAction<T | undefined>> = useCallback(
@@ -91,13 +91,13 @@ export const useStorage = <T>(
         console.error(`Could not write ${storageName} key "${key}"`, { error });
       }
     },
-    [eventName, key, safeParse, storage, storageName, stringify]
+    [eventName, key, safeParse, storage, storageName, stringify],
   );
 
   const removeValue = useCallback(() => {
     if (storage === "ssr") {
       console.warn(
-        `Tried removing ${storageName} key "${key}" even though environment is not a client`
+        `Tried removing ${storageName} key "${key}" even though environment is not a client`,
       );
       return;
     }

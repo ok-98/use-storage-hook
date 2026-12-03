@@ -22,19 +22,19 @@ export type StorageParser<T> = {
 
 type UseStorageFnNullable = <T>(
   key: string,
-  initialValue?: undefined
+  initialValue?: undefined,
 ) => [T | undefined, Dispatch<SetStateAction<T>>, () => void];
 
 type UseStorageFnNonNullable = <T>(
   key: string,
-  initialValue: T
+  initialValue: T,
 ) => [T, Dispatch<SetStateAction<T>>, () => void];
 
 export type UseStorageFn = UseStorageFnNullable & UseStorageFnNonNullable;
 
 export type UseSuspenseStorageFn = <T>(
   key: string,
-  initialValue: T
+  initialValue: T,
 ) => [T, Dispatch<SetStateAction<T>>, () => void];
 
 type UseSuspenseCustomStorageFnBase = <T>(
@@ -42,7 +42,7 @@ type UseSuspenseCustomStorageFnBase = <T>(
   storage: Storage,
   key: string,
   initialValue: T,
-  parser?: StorageParser<T>
+  parser?: StorageParser<T>,
 ) => [T, Dispatch<SetStateAction<T>>, () => void];
 
 export type UseSuspenseCustomStorageFn = UseSuspenseCustomStorageFnBase;

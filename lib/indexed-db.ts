@@ -30,7 +30,7 @@ export class IndexedDBStorage implements Storage {
       .catch((error) => {
         console.error(
           `IndexedDBStorage "${dbName}/${storeName}" unavailable, using in-memory cache only`,
-          { error }
+          { error },
         );
       })
       .finally(() => {
@@ -132,7 +132,7 @@ const instances = new Map<string, IndexedDBStorage>();
  */
 export const createIndexedDBStorage = (
   dbName: string = "AppStorage",
-  storeName: string = "keyval"
+  storeName: string = "keyval",
 ): IndexedDBStorage => {
   const id = `${dbName}/${storeName}`;
   let storage = instances.get(id);

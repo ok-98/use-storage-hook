@@ -17,14 +17,6 @@ import { useStorage } from "./use-storage";
  * @example
  * const [step, setStep, clearStep] = useSessionStorage<number>("wizard-step", 1);
  */
-export const useSessionStorage: UseStorageFn = (<T>(
-  key: string,
-  initialValue?: T
-) => {
-  return useStorage<T>(
-    "sessionStorage",
-    baseStorages.sessionStorage,
-    key,
-    initialValue
-  );
+export const useSessionStorage: UseStorageFn = (<T>(key: string, initialValue?: T) => {
+  return useStorage<T>("sessionStorage", baseStorages.sessionStorage, key, initialValue);
 }) as UseStorageFn;

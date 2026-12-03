@@ -28,7 +28,7 @@ export const useCustomStorage: UseCustomStorageFn = (<T>(
   storage: Storage,
   key: string,
   initialValue?: T,
-  parser?: StorageParser<T>
+  parser?: StorageParser<T>,
 ) => {
   return useStorage<T>(storageName, storage, key, initialValue, parser);
 }) as UseCustomStorageFn;
@@ -38,7 +38,7 @@ type UseCustomStorageFnNullable = <T>(
   storage: Storage,
   key: string,
   initialValue?: undefined,
-  parser?: StorageParser<T>
+  parser?: StorageParser<T>,
 ) => [T | undefined, Dispatch<SetStateAction<T>>, () => void];
 
 type UseCustomStorageFnNonNullable = <T>(
@@ -46,8 +46,7 @@ type UseCustomStorageFnNonNullable = <T>(
   storage: Storage,
   key: string,
   initialValue: T,
-  parser?: StorageParser<T>
+  parser?: StorageParser<T>,
 ) => [T, Dispatch<SetStateAction<T>>, () => void];
 
-export type UseCustomStorageFn = UseCustomStorageFnNullable &
-  UseCustomStorageFnNonNullable;
+export type UseCustomStorageFn = UseCustomStorageFnNullable & UseCustomStorageFnNonNullable;

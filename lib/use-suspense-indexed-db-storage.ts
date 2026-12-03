@@ -40,7 +40,7 @@ export const useSuspenseIndexedDBStorage = <T>(
   key: string,
   initialValue: T,
   dbName?: string,
-  storeName?: string
+  storeName?: string,
 ): [T, Dispatch<SetStateAction<T>>, () => void] => {
   throwIfServer();
 
@@ -54,7 +54,7 @@ export const useSuspenseIndexedDBStorage = <T>(
     storage,
     key,
     initialValue,
-    identityParser as StorageParser<T>
+    identityParser as StorageParser<T>,
   );
 
   return [result[0] as T, result[1] as Dispatch<SetStateAction<T>>, result[2]];

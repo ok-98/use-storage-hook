@@ -26,18 +26,14 @@ pnpm add use-storage-hook
 ### useLocalStorage
 
 ```tsx
-import { useLocalStorage } from 'use-storage-hook';
+import { useLocalStorage } from "use-storage-hook";
 
 function MyComponent() {
-  const [name, setName, removeName] = useLocalStorage('name', 'John Doe');
+  const [name, setName, removeName] = useLocalStorage("name", "John Doe");
 
   return (
     <div>
-      <input
-        type="text"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
+      <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
       <button onClick={removeName}>Clear</button>
     </div>
   );
@@ -47,10 +43,10 @@ function MyComponent() {
 ### useSessionStorage
 
 ```tsx
-import { useSessionStorage } from 'use-storage-hook';
+import { useSessionStorage } from "use-storage-hook";
 
 function MyComponent() {
-  const [count, setCount, removeCount] = useSessionStorage('count', 0);
+  const [count, setCount, removeCount] = useSessionStorage("count", 0);
 
   return (
     <div>
@@ -70,10 +66,12 @@ function MyComponent() {
 Manages a value in `localStorage` synchronized with React state.
 
 **Parameters:**
+
 - `key` (string): The localStorage key
 - `initialValue` (T): The initial value if no value exists
 
 **Returns:**
+
 - `[value, setValue, removeValue]`
   - `value`: The current value
   - `setValue`: Function to update the value (supports functional updates)
@@ -84,10 +82,12 @@ Manages a value in `localStorage` synchronized with React state.
 Manages a value in `sessionStorage` synchronized with React state.
 
 **Parameters:**
+
 - `key` (string): The sessionStorage key
 - `initialValue` (T): The initial value if no value exists
 
 **Returns:**
+
 - `[value, setValue, removeValue]`
   - `value`: The current value
   - `setValue`: Function to update the value (supports functional updates)
@@ -102,22 +102,22 @@ interface User {
   name: string;
   email: string;
   preferences: {
-    theme: 'light' | 'dark';
+    theme: "light" | "dark";
     notifications: boolean;
   };
 }
 
 function UserSettings() {
-  const [user, setUser, removeUser] = useLocalStorage<User>('user', {
-    name: '',
-    email: '',
+  const [user, setUser, removeUser] = useLocalStorage<User>("user", {
+    name: "",
+    email: "",
     preferences: {
-      theme: 'light',
+      theme: "light",
       notifications: true,
     },
   });
 
-  const updateTheme = (theme: 'light' | 'dark') => {
+  const updateTheme = (theme: "light" | "dark") => {
     setUser((prev) => ({
       ...prev,
       preferences: {
@@ -130,7 +130,7 @@ function UserSettings() {
   return (
     <div>
       <h2>{user.name}</h2>
-      <button onClick={() => updateTheme('dark')}>Dark Mode</button>
+      <button onClick={() => updateTheme("dark")}>Dark Mode</button>
     </div>
   );
 }

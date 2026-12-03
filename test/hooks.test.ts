@@ -11,8 +11,7 @@ import {
   useSuspenseIndexedDBStorage,
 } from "../lib";
 
-const inSuspense = (child: ReactNode) =>
-  createElement(Suspense, { fallback: "FALLBACK" }, child);
+const inSuspense = (child: ReactNode) => createElement(Suspense, { fallback: "FALLBACK" }, child);
 
 const seed = (dbName: string, key: string, value: unknown) =>
   new Promise<void>((resolve, reject) => {
@@ -48,9 +47,7 @@ test("corrupt stored value falls back to initialValue instead of throwing", () =
 
 test("useIndexedDBStorage shows the persisted value once loaded", async () => {
   await seed("seeded", "notes", ["a"]);
-  const { result } = renderHook(() =>
-    useIndexedDBStorage<string[]>("notes", [], "seeded")
-  );
+  const { result } = renderHook(() => useIndexedDBStorage<string[]>("notes", [], "seeded"));
   await waitFor(() => expect(result.current[0]).toEqual(["a"]));
 });
 

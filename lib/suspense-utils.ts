@@ -10,7 +10,7 @@ export function throwIfServer(): void {
   if (isSSR()) {
     throw new Error(
       "use-storage-hook: browser storage is not available on the server; " +
-        "rendering the Suspense fallback and retrying on the client. This is expected."
+        "rendering the Suspense fallback and retrying on the client. This is expected.",
     );
   }
 }

@@ -35,6 +35,7 @@ npm search use-storage-hook
 ```
 
 If the name is taken, choose a unique name like:
+
 - `@yourusername/use-storage-hook` (scoped package)
 - `use-web-storage-hook`
 - `react-storage-hooks`
@@ -85,6 +86,7 @@ pnpm publish --access public
    - Major: `1.0.0` → `2.0.0` (breaking changes)
 
 2. Or use npm version command:
+
    ```bash
    npm version patch  # 1.0.0 → 1.0.1
    npm version minor  # 1.0.0 → 1.1.0
@@ -101,6 +103,7 @@ pnpm publish --access public
 ### 1. Verify Publication
 
 Visit your package page:
+
 ```
 https://www.npmjs.com/package/use-storage-hook
 ```
@@ -171,8 +174,8 @@ jobs:
           version: 8
       - uses: actions/setup-node@v3
         with:
-          node-version: '18'
-          registry-url: 'https://registry.npmjs.org'
+          node-version: "18"
+          registry-url: "https://registry.npmjs.org"
       - run: pnpm install
       - run: pnpm run build
       - run: pnpm publish --no-git-checks

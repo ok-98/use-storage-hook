@@ -34,7 +34,7 @@ export const useIndexedDBStorage = (<T>(
   key: string,
   initialValue?: T,
   dbName?: string,
-  storeName?: string
+  storeName?: string,
 ) => {
   const storage = isSSR() ? "ssr" : createIndexedDBStorage(dbName, storeName);
   return useStorage<T>(
@@ -42,7 +42,7 @@ export const useIndexedDBStorage = (<T>(
     storage,
     key,
     initialValue,
-    identityParser as StorageParser<T>
+    identityParser as StorageParser<T>,
   );
 }) as UseIndexedDBStorageFn;
 
@@ -50,11 +50,11 @@ export type UseIndexedDBStorageFn = (<T>(
   key: string,
   initialValue?: undefined,
   dbName?: string,
-  storeName?: string
+  storeName?: string,
 ) => [T | undefined, Dispatch<SetStateAction<T>>, () => void]) &
   (<T>(
     key: string,
     initialValue: T,
     dbName?: string,
-    storeName?: string
+    storeName?: string,
   ) => [T, Dispatch<SetStateAction<T>>, () => void]);

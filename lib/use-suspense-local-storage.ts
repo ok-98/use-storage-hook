@@ -26,7 +26,7 @@ import { throwIfServer } from "./suspense-utils";
  */
 export const useSuspenseLocalStorage: UseSuspenseStorageFn = (<T>(
   key: string,
-  initialValue: T
+  initialValue: T,
 ): [T, Dispatch<SetStateAction<T>>, () => void] => {
   throwIfServer();
   const [value, setValue, removeValue] = useLocalStorage<T>(key, initialValue);

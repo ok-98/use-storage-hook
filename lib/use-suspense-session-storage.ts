@@ -29,7 +29,7 @@ import { throwIfServer } from "./suspense-utils";
  */
 export const useSuspenseSessionStorage: UseSuspenseStorageFn = (<T>(
   key: string,
-  initialValue: T
+  initialValue: T,
 ): [T, Dispatch<SetStateAction<T>>, () => void] => {
   throwIfServer();
   const [value, setValue, removeValue] = useSessionStorage<T>(key, initialValue);
