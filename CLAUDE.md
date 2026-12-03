@@ -9,9 +9,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 - `pnpm dev` — Vite dev server for the demo playground (`index.html` → `src/main.tsx` → `src/App.tsx`, which imports hooks straight from `../lib`)
-- `pnpm build` — `tsc` type-check (`noEmit`), then Vite library build into `dist/` (ES + UMD bundles, single rolled-up `index.d.ts` via `vite-plugin-dts`)
+- `pnpm build` — `tsc` type-check (`noEmit`), then Vite library build into `dist/` (ES + UMD bundles, one `.d.ts` per module via `vite-plugin-dts`)
+
+TypeScript 7 has no JS compiler API: `tsc` uses TS 7, while `vite-plugin-dts` loads `@typescript/typescript6` (keep that dev dep). Type bundling (`bundleTypes`/api-extractor) fails under this setup, so declarations ship unbundled.
 - `pnpm test` — Vitest (`test/hooks.test.ts`: jsdom + `fake-indexeddb`; `test/ssr.test.ts`: node env, streaming SSR). Single test: `pnpm vitest run -t "<name>"`
-- `pnpm lint` / `pnpm lint:fix` — ESLint flat config (`eslint.config.ts`: typescript-eslint, react, react-hooks scoped to JS/TS files, plus JSON/CSS linting)
+- `pnpm lint` / `pnpm lint:fix` — oxlint (`.oxlintrc.json`: typescript + react plugins incl. rules-of-hooks/exhaustive-deps; warnings fail `lint`)
+- `pnpm format` / `pnpm format:check` — oxfmt (defaults, no config)
 - `pnpm changeset` — add a changeset; versioning/CHANGELOG use Changesets (base branch `main`). See `PUBLISHING.md` for npm release steps.
 
 ## Architecture

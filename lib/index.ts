@@ -16,4 +16,5 @@ export type {
   CustomStorageName,
   StorageKey,
 } from "./types";
-export type StorageValue = Exclude<import("./types").StorageValue, "ssr">;
+/** Any `Storage`-compatible backend (localStorage, sessionStorage, IndexedDBStorage, custom). */
+export type StorageValue = Storage;

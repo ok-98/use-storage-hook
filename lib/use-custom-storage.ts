@@ -1,5 +1,5 @@
 import { Dispatch, SetStateAction } from "react";
-import { StorageKey, StorageParser, StorageValue } from "./types";
+import { StorageKey, StorageParser } from "./types";
 import { useStorage } from "./use-storage";
 
 /**
@@ -25,7 +25,7 @@ import { useStorage } from "./use-storage";
  */
 export const useCustomStorage: UseCustomStorageFn = (<T>(
   storageName: StorageKey,
-  storage: Exclude<StorageValue, "ssr">,
+  storage: Storage,
   key: string,
   initialValue?: T,
   parser?: StorageParser<T>
@@ -35,7 +35,7 @@ export const useCustomStorage: UseCustomStorageFn = (<T>(
 
 type UseCustomStorageFnNullable = <T>(
   storageName: StorageKey,
-  storage: Exclude<StorageValue, "ssr">,
+  storage: Storage,
   key: string,
   initialValue?: undefined,
   parser?: StorageParser<T>
@@ -43,7 +43,7 @@ type UseCustomStorageFnNullable = <T>(
 
 type UseCustomStorageFnNonNullable = <T>(
   storageName: StorageKey,
-  storage: Exclude<StorageValue, "ssr">,
+  storage: Storage,
   key: string,
   initialValue: T,
   parser?: StorageParser<T>

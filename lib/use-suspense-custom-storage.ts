@@ -1,5 +1,5 @@
 import { Dispatch, SetStateAction } from "react";
-import { StorageKey, StorageParser, StorageValue, UseSuspenseCustomStorageFn } from "./types";
+import { StorageKey, StorageParser, UseSuspenseCustomStorageFn } from "./types";
 import { useStorage } from "./use-storage";
 import { suspendUntilReady, throwIfServer } from "./suspense-utils";
 
@@ -36,7 +36,7 @@ import { suspendUntilReady, throwIfServer } from "./suspense-utils";
  */
 export const useSuspenseCustomStorage: UseSuspenseCustomStorageFn = (<T>(
   storageName: StorageKey,
-  storage: Exclude<StorageValue, "ssr">,
+  storage: Storage,
   key: string,
   initialValue: T,
   parser?: StorageParser<T>

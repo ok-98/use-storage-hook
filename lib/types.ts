@@ -39,7 +39,7 @@ export type UseSuspenseStorageFn = <T>(
 
 type UseSuspenseCustomStorageFnBase = <T>(
   storageName: StorageKey,
-  storage: Exclude<StorageValue, "ssr">,
+  storage: Storage,
   key: string,
   initialValue: T,
   parser?: StorageParser<T>

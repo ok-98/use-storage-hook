@@ -8,7 +8,6 @@ export default defineConfig({
     dts({
       include: ["lib/**/*"],
       exclude: ["src/**/*"],
-      rollupTypes: true,
     }),
   ],
   build: {
