@@ -16,6 +16,9 @@ type SubscribableStorage = { subscribe: (key: string, listener: () => void) => (
 const hasSubscribe = (storage: unknown): storage is SubscribableStorage =>
   typeof (storage as Partial<SubscribableStorage> | null)?.subscribe === "function";
 
+/** Marks "no usable stored value" (missing or unparseable), so a stored `null` stays `null`. */
+const MISSING = Symbol("missing");
+
 const jsonParser: StorageParser<unknown> = {
   parse: (value) => JSON.parse(value),
   stringify: (value) => JSON.stringify(value),
@@ -70,21 +73,19 @@ export const useStorage = <T>(
   );
 
   const safeParse = useCallback(
-    (raw: string): T | undefined => {
+    (raw: string | null): T | typeof MISSING => {
+      if (raw === null) return MISSING;
       try {
         return parse(raw);
       } catch (error) {
         console.warn(`Could not parse ${storageName} key "${key}"`, { error });
-        return undefined;
+        return MISSING;
       }
     },
     [key, parse, storageName],
   );
 
-  const storedValue = useMemo(
-    () => (isDefined(rawValue) ? safeParse(rawValue) : undefined),
-    [rawValue, safeParse],
-  );
+  const storedValue = useMemo(() => safeParse(rawValue ?? null), [rawValue, safeParse]);
 
   const setValue: Dispatch<SetStateAction<T | undefined>> = useCallback(
     (value: SetStateAction<T | undefined>) => {
@@ -95,11 +96,12 @@ export const useStorage = <T>(
         let valueToStore = value;
         if (value instanceof Function) {
           // Read from storage, not render state, so back-to-back updates compose.
-          const raw = storage.getItem(key);
-          const current = isDefined(raw) ? safeParse(raw) : undefined;
-          valueToStore = value((current ?? initialValueRef.current) as T);
+          const current = safeParse(storage.getItem(key));
+          valueToStore = value((current === MISSING ? initialValueRef.current : current) as T);
         }
-        storage.setItem(key, stringify(valueToStore as T | undefined));
+        // JSON.stringify(undefined) is not a string; storing it would save "undefined".
+        if (valueToStore === undefined) storage.removeItem(key);
+        else storage.setItem(key, stringify(valueToStore as T));
         document.dispatchEvent(new Event(eventName));
       } catch (error) {
         console.error(`Could not write ${storageName} key "${key}"`, { error });
@@ -110,14 +112,12 @@ export const useStorage = <T>(
 
   const removeValue = useCallback(() => {
     if (storage === "ssr") {
-      console.warn(
-        `Tried removing ${storageName} key "${key}" even though environment is not a client`,
-      );
+      console.warn(`Cannot remove ${storageName} key "${key}": storage unavailable`);
       return;
     }
     storage.removeItem(key);
     document.dispatchEvent(new Event(eventName));
   }, [eventName, key, storage, storageName]);
 
-  return [storedValue ?? initialValue, setValue, removeValue] as const;
+  return [storedValue === MISSING ? initialValue : storedValue, setValue, removeValue] as const;
 };

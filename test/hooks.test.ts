@@ -45,6 +45,43 @@ test("corrupt stored value falls back to initialValue instead of throwing", () =
   expect(result.current[0]).toBe("fallback");
 });
 
+test('setValue(undefined) removes the key instead of storing "undefined"', () => {
+  const { result } = renderHook(() => useLocalStorage<string>("undef", "init"));
+  act(() => result.current[1]("x"));
+  act(() => result.current[1](undefined as unknown as string));
+  expect(localStorage.getItem("undef")).toBeNull();
+  expect(result.current[0]).toBe("init");
+});
+
+test("a stored null is returned as null, not replaced by initialValue", () => {
+  const { result } = renderHook(() => useLocalStorage<string | null>("nul", "init"));
+  act(() => result.current[1](null));
+  expect(result.current[0]).toBeNull();
+  act(() => result.current[1]((prev) => (prev === null ? "was null" : "not null")));
+  expect(result.current[0]).toBe("was null");
+});
+
+test("importing the library survives localStorage throwing SecurityError", async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage")!;
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    get: () => {
+      throw new DOMException("blocked", "SecurityError");
+    },
+  });
+  try {
+    vi.resetModules();
+    const lib = await import("../lib");
+    const { result } = renderHook(() => lib.useLocalStorage("blocked", "init"));
+    expect(result.current[0]).toBe("init");
+    act(() => result.current[1]("ignored"));
+    expect(result.current[0]).toBe("init");
+  } finally {
+    Object.defineProperty(window, "localStorage", descriptor);
+  }
+});
+
 test("useIndexedDBStorage shows the persisted value once loaded", async () => {
   await seed("seeded", "notes", ["a"]);
   const { result } = renderHook(() => useIndexedDBStorage<string[]>("notes", [], "seeded"));

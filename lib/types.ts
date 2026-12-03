@@ -1,9 +1,22 @@
 import { Dispatch, SetStateAction } from "react";
 import { isSSR } from "./util";
 
+/** Reading `window.localStorage` throws (SecurityError) in sandboxed iframes or with cookies blocked. */
+const getStorage = (name: "localStorage" | "sessionStorage"): Storage | "ssr" => {
+  if (isSSR()) return "ssr";
+  try {
+    return window[name];
+  } catch (error) {
+    console.warn(`use-storage-hook: ${name} is unavailable; values will not be persisted`, {
+      error,
+    });
+    return "ssr";
+  }
+};
+
 export const baseStorages = {
-  localStorage: isSSR() ? "ssr" : window.localStorage,
-  sessionStorage: isSSR() ? "ssr" : window.sessionStorage,
+  localStorage: getStorage("localStorage"),
+  sessionStorage: getStorage("sessionStorage"),
 } as const satisfies Record<CustomStorageName, Storage | "ssr">;
 
 export type BaseStorages = typeof baseStorages;

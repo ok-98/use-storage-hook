@@ -21,6 +21,8 @@ import { suspendUntilReady, throwIfServer } from "./suspense-utils";
  * Once both gates are cleared, the hook behaves identically to
  * `useIndexedDBStorage` but with `initialValue` required and `value` typed
  * as `T` (never `undefined`).
+ * A stored `null` reads back as `initialValue`: `Storage.getItem` cannot tell
+ * `null` apart from a missing key. Use `removeValue` to clear a value.
  *
  * @param key - The key under which the value is stored.
  * @param initialValue - Initial value used when no stored value exists. Required.

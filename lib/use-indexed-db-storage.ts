@@ -17,6 +17,8 @@ export const identityParser: StorageParser<unknown> = {
  * works synchronously via an in-memory cache and flushes writes to IndexedDB
  * asynchronously. Values survive across sessions and are not subject to the
  * ~5 MB size limit of `localStorage`.
+ * A stored `null` reads back as `initialValue`: `Storage.getItem` cannot tell
+ * `null` apart from a missing key. Use `removeValue` to clear a value.
  *
  * @param key - The key under which the value is stored.
  * @param initialValue - Optional initial value used when no stored value exists.
