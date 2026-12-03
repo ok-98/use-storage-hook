@@ -2,13 +2,19 @@ import {
   Dispatch,
   SetStateAction,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
+  useEffect,
   useSyncExternalStore,
 } from "react";
 import { StorageKey, StorageParser, StorageValue } from "./types";
 import { isDefined } from "only-utils";
+import { isLoading } from "./suspense-utils";
+
+const jsonParser: StorageParser<unknown> = {
+  parse: (value) => JSON.parse(value),
+  stringify: (value) => JSON.stringify(value),
+};
 
 export const useStorage = <T>(
   storageName: StorageKey,
@@ -17,15 +23,7 @@ export const useStorage = <T>(
   initialValue?: T,
   customParser?: StorageParser<T>
 ) => {
-  const { parse, stringify } = useMemo<StorageParser<T>>(() => {
-    if (isDefined(customParser)) {
-      return customParser;
-    }
-    return {
-      parse: (value: string) => JSON.parse(value) as T,
-      stringify: (value: T | undefined) => JSON.stringify(value),
-    };
-  }, [customParser]);
+  const { parse, stringify } = customParser ?? (jsonParser as StorageParser<T>);
 
   const eventName = `${storageName}-storage-${key}`;
   const initialValueRef = useRef(initialValue);
@@ -33,46 +31,67 @@ export const useStorage = <T>(
     initialValueRef.current = initialValue;
   }, [initialValue]);
 
-  const hasInitialValue = isDefined(initialValue);
-
-  const rawValue = useSyncExternalStore(
-    (subscribe) => {
-      document.addEventListener(eventName, subscribe);
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      let active = true;
+      document.addEventListener(eventName, onChange);
+      // Async-loaded storage (e.g. IndexedDB): re-read once it has loaded.
+      if (isLoading(storage)) {
+        storage.ready.then(() => {
+          if (active) onChange();
+        });
+      }
       return () => {
-        document.removeEventListener(eventName, subscribe);
+        active = false;
+        document.removeEventListener(eventName, onChange);
       };
     },
+    [eventName, storage]
+  );
+
+  const rawValue = useSyncExternalStore(
+    subscribe,
     () => (storage === "ssr" ? undefined : storage.getItem(key)),
     () => (isDefined(initialValue) ? stringify(initialValue) : undefined)
   );
 
-  const parsedValue = useMemo(
-    () => (isDefined(rawValue) ? parse(rawValue) : initialValue),
-    [initialValue, parse, rawValue]
+  const safeParse = useCallback(
+    (raw: string): T | undefined => {
+      try {
+        return parse(raw);
+      } catch (error) {
+        console.warn(`Could not parse ${storageName} key "${key}"`, { error });
+        return undefined;
+      }
+    },
+    [key, parse, storageName]
   );
 
-  const parsedValueRef = useRef(parsedValue);
-  useEffect(() => {
-    parsedValueRef.current = parsedValue;
-  }, [parsedValue]);
+  const storedValue = useMemo(
+    () => (isDefined(rawValue) ? safeParse(rawValue) : undefined),
+    [rawValue, safeParse]
+  );
 
   const setValue: Dispatch<SetStateAction<T | undefined>> = useCallback(
     (value: SetStateAction<T | undefined>) => {
+      if (storage === "ssr") {
+        return;
+      }
       try {
-        const valueToStore =
-          value instanceof Function
-            ? value((parsedValueRef.current ?? initialValueRef.current) as T)
-            : value;
-        if (storage === "ssr") {
-          return;
+        let valueToStore = value;
+        if (value instanceof Function) {
+          // Read from storage, not render state, so back-to-back updates compose.
+          const raw = storage.getItem(key);
+          const current = isDefined(raw) ? safeParse(raw) : undefined;
+          valueToStore = value((current ?? initialValueRef.current) as T);
         }
-        storage.setItem(key, stringify(valueToStore));
+        storage.setItem(key, stringify(valueToStore as T | undefined));
         document.dispatchEvent(new Event(eventName));
       } catch (error) {
-        console.error("Parsing error", { error });
+        console.error(`Could not write ${storageName} key "${key}"`, { error });
       }
     },
-    [eventName, key, storage, stringify]
+    [eventName, key, safeParse, storage, storageName, stringify]
   );
 
   const removeValue = useCallback(() => {
@@ -86,9 +105,5 @@ export const useStorage = <T>(
     document.dispatchEvent(new Event(eventName));
   }, [eventName, key, storage, storageName]);
 
-  return [
-    hasInitialValue ? (parsedValue ?? initialValue) : parsedValue,
-    setValue,
-    removeValue,
-  ] as const;
+  return [storedValue ?? initialValue, setValue, removeValue] as const;
 };

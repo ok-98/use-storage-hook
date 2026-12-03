@@ -4,19 +4,23 @@ import tseslint from "typescript-eslint";
 import pluginReact from "eslint-plugin-react";
 import json from "@eslint/json";
 import css from "@eslint/css";
-import { defineConfig } from "eslint/config";
+import { defineConfig, globalIgnores } from "eslint/config";
 import reactHooks from "eslint-plugin-react-hooks";
 
 export default defineConfig([
+  globalIgnores(["dist"]),
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     plugins: { js },
-    extends: ["js/recommended"],
+    extends: [
+      "js/recommended",
+      tseslint.configs.recommended,
+      pluginReact.configs.flat.recommended,
+      reactHooks.configs.flat.recommended,
+    ],
     languageOptions: { globals: globals.browser },
+    settings: { react: { version: "detect" } },
   },
-  tseslint.configs.recommended,
-  pluginReact.configs.flat.recommended,
-  reactHooks.configs.flat.recommended,
   {
     files: ["**/*.json"],
     plugins: { json },

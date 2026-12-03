@@ -8,6 +8,7 @@ export { useSuspenseIndexedDBStorage } from "./use-suspense-indexed-db-storage";
 export { useSuspenseCustomStorage } from "./use-suspense-custom-storage";
 export { IndexedDBStorage, createIndexedDBStorage } from "./indexed-db";
 export type { UseCustomStorageFn } from "./use-custom-storage";
+export type { UseIndexedDBStorageFn } from "./use-indexed-db-storage";
 export type {
   UseStorageFn,
   UseSuspenseStorageFn,

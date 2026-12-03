@@ -1,20 +1,21 @@
 import { Dispatch, SetStateAction } from "react";
 import { StorageKey, StorageParser, StorageValue, UseSuspenseCustomStorageFn } from "./types";
 import { useStorage } from "./use-storage";
-import { throwIfServer } from "./suspense-utils";
+import { suspendUntilReady, throwIfServer } from "./suspense-utils";
 
 /**
  * Suspense-compatible React hook for persisting state in any custom
  * `Storage`-compatible backend.
  *
- * Throws a never-resolving promise when called in a server (SSR) environment,
- * causing the nearest `<Suspense>` boundary to render its fallback on the
- * server and the real content on the client. Because `initialValue` is
+ * Throws when called on the server (SSR), so the nearest `<Suspense>`
+ * boundary renders its fallback on the server and the real content on the
+ * client. React reports this expected error to the server's `onError` and the
+ * client's `onRecoverableError`. Because `initialValue` is
  * required, the returned `value` is always `T` — never `undefined`.
  *
- * No async-init suspension is performed beyond the SSR gate. If your storage
- * backend has its own async initialization (like `IndexedDBStorage`), use
- * `useSuspenseIndexedDBStorage` instead.
+ * On the client it also suspends while the storage is loading, if the storage
+ * exposes `isReady: boolean` and a `ready` promise (as `IndexedDBStorage`
+ * does). `ready` must resolve, not reject, once the storage can be read.
  *
  * @param storageName - Unique name for the storage (must end in `"Storage"`).
  * @param storage - A `Storage`-compatible object to read/write from.
@@ -41,6 +42,7 @@ export const useSuspenseCustomStorage: UseSuspenseCustomStorageFn = (<T>(
   parser?: StorageParser<T>
 ): [T, Dispatch<SetStateAction<T>>, () => void] => {
   throwIfServer();
+  suspendUntilReady(storage);
   const [value, setValue, removeValue] = useStorage<T>(
     storageName,
     storage,

@@ -1,7 +1,14 @@
-import { useMemo } from "react";
-import { UseStorageFn } from "./types";
+import { Dispatch, SetStateAction } from "react";
+import { StorageParser } from "./types";
 import { useStorage } from "./use-storage";
 import { createIndexedDBStorage } from "./indexed-db";
+import { isSSR } from "./util";
+
+/** IndexedDB stores structured-cloneable values as-is, so no JSON round-trip. */
+export const identityParser: StorageParser<unknown> = {
+  parse: (value) => value,
+  stringify: (value) => value as string,
+};
 
 /**
  * (Experimental) React hook for persisting state in IndexedDB.
@@ -29,16 +36,25 @@ export const useIndexedDBStorage = (<T>(
   dbName?: string,
   storeName?: string
 ) => {
-  const storage = useMemo(
-    () => createIndexedDBStorage(dbName, storeName),
-    [dbName, storeName]
+  const storage = isSSR() ? "ssr" : createIndexedDBStorage(dbName, storeName);
+  return useStorage<T>(
+    "indexedDBStorage",
+    storage,
+    key,
+    initialValue,
+    identityParser as StorageParser<T>
   );
-  const parser = useMemo(
-    () => ({
-      parse: (value: string) => value as unknown as T,
-      stringify: (value: T | undefined) => value as unknown as string,
-    }),
-    []
-  );
-  return useStorage<T>("indexedDBStorage", storage, key, initialValue, parser);
-}) as UseStorageFn;
+}) as UseIndexedDBStorageFn;
+
+export type UseIndexedDBStorageFn = (<T>(
+  key: string,
+  initialValue?: undefined,
+  dbName?: string,
+  storeName?: string
+) => [T | undefined, Dispatch<SetStateAction<T>>, () => void]) &
+  (<T>(
+    key: string,
+    initialValue: T,
+    dbName?: string,
+    storeName?: string
+  ) => [T, Dispatch<SetStateAction<T>>, () => void]);

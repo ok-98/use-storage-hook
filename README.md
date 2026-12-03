@@ -5,9 +5,9 @@ A lightweight React hook library for managing `localStorage` and `sessionStorage
 ## Features
 
 - 🎯 **Type-safe**: Full TypeScript support with generic types
-- 🔄 **Synchronized**: Automatically syncs state across components and tabs
+- 🔄 **Synchronized**: Automatically syncs state across components using the same key
 - 🪝 **Easy to use**: Drop-in replacement for `useState`
-- 🚀 **Lightweight**: No dependencies (except React)
+- 🚀 **Lightweight**: One tiny runtime dependency (`only-utils`)
 - ⚡ **SSR-friendly**: Safe to use with server-side rendering
 - 🧹 **Clean API**: Includes remove functionality
 
@@ -136,9 +136,9 @@ function UserSettings() {
 }
 ```
 
-### Synchronization Across Tabs
+### Synchronization
 
-The `useLocalStorage` hook automatically synchronizes state across browser tabs. When you update a value in one tab, all other tabs using the same key will be updated automatically.
+All hooks using the same storage and key re-render together when the value changes in the current tab. Changes made in other tabs are not picked up.
 
 ## License
 

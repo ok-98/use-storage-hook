@@ -6,9 +6,10 @@ import { throwIfServer } from "./suspense-utils";
 /**
  * Suspense-compatible React hook for persisting state in `sessionStorage`.
  *
- * Throws a never-resolving promise when called in a server (SSR) environment,
- * causing the nearest `<Suspense>` boundary to render its fallback on the
- * server and the real content on the client. Because `initialValue` is
+ * Throws when called on the server (SSR), so the nearest `<Suspense>`
+ * boundary renders its fallback on the server and the real content on the
+ * client. React reports this expected error to the server's `onError` and the
+ * client's `onRecoverableError`. Because `initialValue` is
  * required, the returned `value` is always `T` — never `undefined`.
  *
  * Values survive page reloads within the same browser tab but are cleared

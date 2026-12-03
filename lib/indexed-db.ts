@@ -6,6 +6,9 @@
  * `removeItem`, `clear`) update the cache immediately and flush to IndexedDB
  * asynchronously.
  *
+ * If IndexedDB is unavailable or fails to open, the error is logged, `ready`
+ * still resolves, and the instance keeps working as an in-memory store.
+ *
  * @example
  * const store = new IndexedDBStorage("MyApp", "settings");
  * store.setItem("theme", "dark");
@@ -17,28 +20,30 @@ export class IndexedDBStorage implements Storage {
   private dbPromise: Promise<IDBDatabase> | null = null;
   private cache: Map<string, string> = new Map();
   private _isReady = false;
-  private _readyResolve!: () => void;
   readonly ready: Promise<void>;
 
   constructor(dbName: string = "AppStorage", storeName: string = "keyval") {
-    this.ready = new Promise<void>((resolve) => {
-      this._readyResolve = resolve;
-    });
     this.dbName = dbName;
     this.storeName = storeName;
-    this.initDB();
+    this.ready = this.openDB()
+      .then((db) => this.populateCache(db))
+      .catch((error) => {
+        console.error(
+          `IndexedDBStorage "${dbName}/${storeName}" unavailable, using in-memory cache only`,
+          { error }
+        );
+      })
+      .finally(() => {
+        this._isReady = true;
+      });
   }
 
   get isReady(): boolean {
     return this._isReady;
   }
 
-  private async initDB(): Promise<IDBDatabase> {
-    if (this.dbPromise) {
-      return this.dbPromise;
-    }
-
-    this.dbPromise = new Promise((resolve, reject) => {
+  private openDB(): Promise<IDBDatabase> {
+    this.dbPromise ??= new Promise((resolve, reject) => {
       const request = indexedDB.open(this.dbName, 1);
 
       request.onerror = () => reject(request.error);
@@ -51,26 +56,24 @@ export class IndexedDBStorage implements Storage {
         }
       };
     });
-
-    // Populate cache on initialization
-    const db = await this.dbPromise;
-    await this.populateCache(db);
-    this._isReady = true;
-    this._readyResolve();
-
     return this.dbPromise;
   }
 
-  private async populateCache(db: IDBDatabase): Promise<void> {
+  private populateCache(db: IDBDatabase): Promise<void> {
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(this.storeName, "readonly");
       const store = transaction.objectStore(this.storeName);
       const request = store.openCursor();
 
       request.onsuccess = (event) => {
-        const cursor = (event.target as IDBRequest).result;
+        const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result;
         if (cursor) {
-          this.cache.set(cursor.key as string, cursor.value);
+          const key = cursor.key as string;
+          // Don't clobber values written before the cache finished loading.
+          // ponytail: a key removed before load finishes reappears; track tombstones if that matters.
+          if (!this.cache.has(key)) {
+            this.cache.set(key, cursor.value);
+          }
           cursor.continue();
         } else {
           resolve();
@@ -81,17 +84,19 @@ export class IndexedDBStorage implements Storage {
     });
   }
 
+  private write(op: (store: IDBObjectStore) => void): void {
+    this.openDB()
+      .then((db) => op(db.transaction(this.storeName, "readwrite").objectStore(this.storeName)))
+      .catch((error) => console.error("IndexedDBStorage write failed", { error }));
+  }
+
   get length(): number {
     return this.cache.size;
   }
 
   clear(): void {
     this.cache.clear();
-    this.initDB().then((db) => {
-      const transaction = db.transaction(this.storeName, "readwrite");
-      const store = transaction.objectStore(this.storeName);
-      store.clear();
-    });
+    this.write((store) => store.clear());
   }
 
   getItem(key: string): string | null {
@@ -105,37 +110,35 @@ export class IndexedDBStorage implements Storage {
 
   removeItem(key: string): void {
     this.cache.delete(key);
-    this.initDB().then((db) => {
-      const transaction = db.transaction(this.storeName, "readwrite");
-      const store = transaction.objectStore(this.storeName);
-      store.delete(key);
-    });
+    this.write((store) => store.delete(key));
   }
 
   setItem(key: string, value: string): void {
     this.cache.set(key, value);
-    this.initDB().then((db) => {
-      const transaction = db.transaction(this.storeName, "readwrite");
-      const store = transaction.objectStore(this.storeName);
-      store.put(value, key);
-    });
+    this.write((store) => store.put(value, key));
   }
 }
 
+const instances = new Map<string, IndexedDBStorage>();
+
 /**
- * Factory for `IndexedDBStorage`.
- *
- * Prefer this over calling `new IndexedDBStorage()` directly when the database
- * name or store name may be `undefined` — it passes them through so the class
- * defaults apply.
+ * Returns the shared `IndexedDBStorage` for a database/store pair, creating it
+ * on first use. Every hook using the same pair shares one in-memory cache, so
+ * writes are visible to all of them and the database is loaded only once.
  *
  * @param dbName - IndexedDB database name (defaults to `"AppStorage"`).
  * @param storeName - Object store name within the database (defaults to `"keyval"`).
- * @returns A new `IndexedDBStorage` instance.
+ * @returns The shared `IndexedDBStorage` instance.
  */
 export const createIndexedDBStorage = (
-  dbName?: string,
-  storeName?: string
+  dbName: string = "AppStorage",
+  storeName: string = "keyval"
 ): IndexedDBStorage => {
-  return new IndexedDBStorage(dbName, storeName);
+  const id = `${dbName}/${storeName}`;
+  let storage = instances.get(id);
+  if (!storage) {
+    storage = new IndexedDBStorage(dbName, storeName);
+    instances.set(id, storage);
+  }
+  return storage;
 };
