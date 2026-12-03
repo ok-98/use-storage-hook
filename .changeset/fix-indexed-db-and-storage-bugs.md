@@ -13,3 +13,4 @@ Fix IndexedDB and core storage bugs:
 - Consecutive functional updates (`setValue(v => v + 1)` twice) now both apply.
 - A stored value that isn't valid JSON falls back to `initialValue` instead of throwing during render.
 - If IndexedDB is unavailable, `IndexedDBStorage` logs the error and keeps working in memory instead of hanging.
+- Update the `only-utils` dependency to v3. Type declarations now ship as one `.d.ts` file per module (entry still `dist/index.d.ts`); the public `StorageValue` type is now written as `Storage` (same meaning).
