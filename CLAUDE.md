@@ -16,7 +16,9 @@ TypeScript 7 has no JS compiler API: `tsc` uses TS 7, while `vite-plugin-dts` lo
 - `pnpm test` — Vitest (`test/hooks.test.ts`: jsdom + `fake-indexeddb`; `test/ssr.test.ts`: node env, streaming SSR; `test/indexed-db.test.ts`: store upgrade, cloning, cross-tab via two instances; `test/stories.test.tsx`: every story). Single test: `pnpm vitest run -t "<name>"`
 - `pnpm lint` / `pnpm lint:fix` — oxlint (`.oxlintrc.json`: typescript + react plugins incl. rules-of-hooks/exhaustive-deps; warnings fail `lint`)
 - `pnpm format` / `pnpm format:check` — oxfmt (defaults, no config)
-- `pnpm changeset` — add a changeset; versioning/CHANGELOG use Changesets (base branch `main`). See `PUBLISHING.md` for npm release steps.
+- `pnpm cs` — add a changeset (`pnpm cs:version` applies them: version bump + CHANGELOG; `pnpm release` is the manual build + publish fallback)
+
+Release flow (same as only-utils, see `PUBLISHING.md`): `.github/workflows/release.yml` runs checks on every push/PR and keeps a "Version Packages" PR from pending changesets; merging it pushes a `v<version>` tag; publishing a GitHub release from that tag publishes to npm via trusted publishing (OIDC, no token; prereleases → dist-tag `next`). Don't rename `release.yml`: the npm trusted publisher is bound to it. Every user-facing change needs a changeset.
 
 ## Architecture
 

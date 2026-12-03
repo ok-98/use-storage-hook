@@ -54,7 +54,9 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "changeset": "changeset"
+    "cs": "pnpm changeset",
+    "cs:version": "pnpm cs version",
+    "release": "pnpm build && pnpm cs publish"
   },
   "dependencies": {
     "only-utils": "^3.0.0"
