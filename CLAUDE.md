@@ -8,19 +8,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-- `pnpm dev` — Vite dev server for the demo playground (`index.html` → `src/main.tsx` → `src/App.tsx`, which imports hooks straight from `../lib`)
+- `pnpm storybook` — Storybook dev server on :6006 (demo stories in `src/*.stories.tsx`, importing hooks straight from `../lib`); `pnpm build-storybook` builds it to `storybook-static/`
 - `pnpm build` — `tsc` type-check (`noEmit`), then Vite library build into `dist/` (ES + UMD bundles, one `.d.ts` per module via `vite-plugin-dts`)
 
 TypeScript 7 has no JS compiler API: `tsc` uses TS 7, while `vite-plugin-dts` loads `@typescript/typescript6` (keep that dev dep). Type bundling (`bundleTypes`/api-extractor) fails under this setup, so declarations ship unbundled.
 
-- `pnpm test` — Vitest (`test/hooks.test.ts`: jsdom + `fake-indexeddb`; `test/ssr.test.ts`: node env, streaming SSR). Single test: `pnpm vitest run -t "<name>"`
+- `pnpm test` — Vitest (`test/hooks.test.ts`: jsdom + `fake-indexeddb`; `test/ssr.test.ts`: node env, streaming SSR; `test/stories.test.tsx`: every story). Single test: `pnpm vitest run -t "<name>"`
 - `pnpm lint` / `pnpm lint:fix` — oxlint (`.oxlintrc.json`: typescript + react plugins incl. rules-of-hooks/exhaustive-deps; warnings fail `lint`)
 - `pnpm format` / `pnpm format:check` — oxfmt (defaults, no config)
 - `pnpm changeset` — add a changeset; versioning/CHANGELOG use Changesets (base branch `main`). See `PUBLISHING.md` for npm release steps.
 
 ## Architecture
 
-Only `lib/` ships; `src/` is the demo app. Public API is whatever `lib/index.ts` exports.
+Only `lib/` ships; `src/` holds the Storybook demo stories (`.storybook/main.ts` filters the dts plugin out of the shared `vite.config.ts`). `test/stories.test.tsx` renders every story via `composeStories`, so a broken story fails `pnpm test`. Public API is whatever `lib/index.ts` exports.
 
 **One core, many wrappers.** `lib/use-storage.ts` (`useStorage`) holds all logic; every public hook is a thin wrapper that picks the storage + name and casts to an overloaded function type from `lib/types.ts`:
 

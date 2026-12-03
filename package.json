@@ -45,7 +45,8 @@
     "access": "public"
   },
   "scripts": {
-    "dev": "vite",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
     "build": "tsc && vite build",
     "prepublishOnly": "pnpm run build",
     "test": "vitest run",
@@ -60,6 +61,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
+    "@storybook/react-vite": "11.0.2",
     "@testing-library/react": "16.3.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -71,6 +73,7 @@
     "oxlint": "1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "storybook": "11.0.2",
     "typescript": "~7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-dts": "^5.1.2",
