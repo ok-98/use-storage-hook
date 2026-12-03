@@ -4,7 +4,13 @@
  * All reads are served from an in-memory cache populated at construction time,
  * so `getItem` / `key` / `length` are synchronous. Writes (`setItem`,
  * `removeItem`, `clear`) update the cache immediately and flush to IndexedDB
- * asynchronously.
+ * asynchronously. `setItem` stores a `structuredClone` of the value, so it
+ * throws right away for values IndexedDB cannot store (functions, DOM nodes)
+ * and later mutations of the original object are not persisted.
+ *
+ * Instances for the same database/store in other tabs stay in sync through a
+ * `BroadcastChannel`: after a write commits, other tabs re-read that key.
+ * Missing object stores are created by upgrading the database version.
  *
  * If IndexedDB is unavailable or fails to open, the error is logged, `ready`
  * still resolves, and the instance keeps working as an in-memory store.
@@ -19,12 +25,21 @@ export class IndexedDBStorage implements Storage {
   private storeName: string;
   private dbPromise: Promise<IDBDatabase> | null = null;
   private cache: Map<string, string> = new Map();
+  /** Local writes not yet committed, per key; remote updates must not overwrite them. */
+  private pending = new Map<string, number>();
+  private listeners = new Map<string, Set<() => void>>();
+  private channel: BroadcastChannel | null = null;
   private _isReady = false;
   readonly ready: Promise<void>;
 
   constructor(dbName: string = "AppStorage", storeName: string = "keyval") {
     this.dbName = dbName;
     this.storeName = storeName;
+    if (typeof BroadcastChannel !== "undefined") {
+      this.channel = new BroadcastChannel(`use-storage-hook:${dbName}/${storeName}`);
+      this.channel.onmessage = (event: MessageEvent<{ key?: string }>) =>
+        this.refresh(event.data.key);
+    }
     this.ready = this.openDB()
       .then((db) => this.populateCache(db))
       .catch((error) => {
@@ -42,21 +57,52 @@ export class IndexedDBStorage implements Storage {
     return this._isReady;
   }
 
+  /**
+   * Calls `listener` whenever `key` changes, from this tab or another one.
+   * @returns A function that removes the listener.
+   */
+  subscribe(key: string, listener: () => void): () => void {
+    let set = this.listeners.get(key);
+    if (!set) {
+      set = new Set();
+      this.listeners.set(key, set);
+    }
+    set.add(listener);
+    return () => set.delete(listener);
+  }
+
+  private notify(key?: string): void {
+    const sets = key === undefined ? [...this.listeners.values()] : [this.listeners.get(key)];
+    sets.forEach((set) => set?.forEach((listener) => listener()));
+  }
+
   private openDB(): Promise<IDBDatabase> {
-    this.dbPromise ??= new Promise((resolve, reject) => {
-      const request = indexedDB.open(this.dbName, 1);
+    this.dbPromise ??= this.connect();
+    return this.dbPromise;
+  }
 
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve(request.result);
-
-      request.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-        if (!db.objectStoreNames.contains(this.storeName)) {
-          db.createObjectStore(this.storeName);
+  /** Opens the database, upgrading its version if this object store is missing. */
+  private async connect(version?: number): Promise<IDBDatabase> {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(this.dbName, version);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(this.storeName)) {
+          request.result.createObjectStore(this.storeName);
         }
       };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
     });
-    return this.dbPromise;
+    if (!db.objectStoreNames.contains(this.storeName)) {
+      db.close();
+      return this.connect(db.version + 1);
+    }
+    // Let other connections (tabs, other stores) upgrade; reconnect on next use.
+    db.onversionchange = () => {
+      db.close();
+      this.dbPromise = null;
+    };
+    return db;
   }
 
   private populateCache(db: IDBDatabase): Promise<void> {
@@ -84,10 +130,60 @@ export class IndexedDBStorage implements Storage {
     });
   }
 
-  private write(op: (store: IDBObjectStore) => void): void {
+  /** Re-reads one key (or everything, after a remote `clear`) written by another tab. */
+  private async refresh(key?: string): Promise<void> {
+    try {
+      const db = await this.openDB();
+      const store = db.transaction(this.storeName, "readonly").objectStore(this.storeName);
+      if (key === undefined) {
+        const [keys, values] = await Promise.all([
+          request(store.getAllKeys()),
+          request(store.getAll()),
+        ]);
+        for (const k of [...this.cache.keys()]) if (!this.pending.get(k)) this.cache.delete(k);
+        keys.forEach((k, i) => {
+          if (!this.pending.get(k as string)) this.cache.set(k as string, values[i]);
+        });
+        this.notify();
+        return;
+      }
+      const value = await request(store.get(key));
+      if (this.pending.get(key)) return; // our own newer write wins
+      if (value === undefined) this.cache.delete(key);
+      else this.cache.set(key, value);
+      this.notify(key);
+    } catch (error) {
+      console.error("IndexedDBStorage refresh failed", { error });
+    }
+  }
+
+  private write(keys: string[], op: (store: IDBObjectStore) => void, message: { key?: string }) {
+    keys.forEach((k) => this.pending.set(k, (this.pending.get(k) ?? 0) + 1));
+    const done = () =>
+      keys.forEach((k) => {
+        const n = (this.pending.get(k) ?? 1) - 1;
+        if (n > 0) this.pending.set(k, n);
+        else this.pending.delete(k);
+      });
+    const run = (db: IDBDatabase) =>
+      new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction(this.storeName, "readwrite");
+        op(transaction.objectStore(this.storeName));
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
     this.openDB()
-      .then((db) => op(db.transaction(this.storeName, "readwrite").objectStore(this.storeName)))
-      .catch((error) => console.error("IndexedDBStorage write failed", { error }));
+      // The connection may have just closed for another tab's upgrade: reconnect once.
+      .then((db) =>
+        run(db).catch((error) => {
+          if (error?.name !== "InvalidStateError") throw error;
+          return this.openDB().then(run);
+        }),
+      )
+      .then(() => this.channel?.postMessage(message))
+      .catch((error) => console.error("IndexedDBStorage write failed", { error }))
+      .finally(done);
   }
 
   get length(): number {
@@ -95,8 +191,10 @@ export class IndexedDBStorage implements Storage {
   }
 
   clear(): void {
+    const keys = [...this.cache.keys()];
     this.cache.clear();
-    this.write((store) => store.clear());
+    this.write(keys, (store) => store.clear(), {});
+    this.notify();
   }
 
   getItem(key: string): string | null {
@@ -110,14 +208,25 @@ export class IndexedDBStorage implements Storage {
 
   removeItem(key: string): void {
     this.cache.delete(key);
-    this.write((store) => store.delete(key));
+    this.write([key], (store) => store.delete(key), { key });
+    this.notify(key);
   }
 
   setItem(key: string, value: string): void {
-    this.cache.set(key, value);
-    this.write((store) => store.put(value, key));
+    // Snapshot now: throws for values IndexedDB can't store, and later
+    // mutations of `value` don't leak into what gets persisted.
+    const copy = structuredClone(value);
+    this.cache.set(key, copy);
+    this.write([key], (store) => store.put(copy, key), { key });
+    this.notify(key);
   }
 }
+
+const request = <T>(req: IDBRequest<T>) =>
+  new Promise<T>((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 
 const instances = new Map<string, IndexedDBStorage>();
 

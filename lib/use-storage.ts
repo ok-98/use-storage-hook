@@ -11,6 +11,11 @@ import { StorageKey, StorageParser, StorageValue } from "./types";
 import { isDefined } from "only-utils";
 import { isLoading } from "./suspense-utils";
 
+type SubscribableStorage = { subscribe: (key: string, listener: () => void) => () => void };
+
+const hasSubscribe = (storage: unknown): storage is SubscribableStorage =>
+  typeof (storage as Partial<SubscribableStorage> | null)?.subscribe === "function";
+
 const jsonParser: StorageParser<unknown> = {
   parse: (value) => JSON.parse(value),
   stringify: (value) => JSON.stringify(value),
@@ -35,6 +40,13 @@ export const useStorage = <T>(
     (onChange: () => void) => {
       let active = true;
       document.addEventListener(eventName, onChange);
+      // Other tabs: localStorage fires "storage" events natively...
+      const onStorageEvent = (event: StorageEvent) => {
+        if (event.storageArea === storage && (event.key === key || event.key === null)) onChange();
+      };
+      window.addEventListener("storage", onStorageEvent);
+      // ...and storages with their own change feed (IndexedDBStorage) expose subscribe().
+      const unsubscribe = hasSubscribe(storage) ? storage.subscribe(key, onChange) : undefined;
       // Async-loaded storage (e.g. IndexedDB): re-read once it has loaded.
       if (isLoading(storage)) {
         storage.ready.then(() => {
@@ -44,9 +56,11 @@ export const useStorage = <T>(
       return () => {
         active = false;
         document.removeEventListener(eventName, onChange);
+        window.removeEventListener("storage", onStorageEvent);
+        unsubscribe?.();
       };
     },
-    [eventName, storage],
+    [eventName, key, storage],
   );
 
   const rawValue = useSyncExternalStore(

@@ -128,7 +128,7 @@ export const SyncedComponents: Story = {
   render: () => (
     <Section
       title="Synced components"
-      description="Two separate components using the same key stay in sync on this page. Changes made in other tabs are not picked up."
+      description="Two separate components using the same key stay in sync. Open this story in a second tab: changes made there show up here too."
     >
       <SyncedInput label="Component A" />
       <SyncedInput label="Component B" />

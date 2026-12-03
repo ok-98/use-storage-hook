@@ -138,7 +138,11 @@ function UserSettings() {
 
 ### Synchronization
 
-All hooks using the same storage and key re-render together when the value changes in the current tab. Changes made in other tabs are not picked up.
+All hooks using the same storage and key re-render together when the value changes, in the current tab and across tabs:
+
+- `useLocalStorage` picks up changes from other tabs via the browser's `storage` event.
+- `useIndexedDBStorage` notifies other tabs through a `BroadcastChannel` after each write commits; they re-read the key from IndexedDB. If two tabs write the same key, the last committed write wins.
+- `sessionStorage` is per tab, so there is nothing to sync.
 
 ## License
 

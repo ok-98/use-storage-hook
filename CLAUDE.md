@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 TypeScript 7 has no JS compiler API: `tsc` uses TS 7, while `vite-plugin-dts` loads `@typescript/typescript6` (keep that dev dep). Type bundling (`bundleTypes`/api-extractor) fails under this setup, so declarations ship unbundled.
 
-- `pnpm test` — Vitest (`test/hooks.test.ts`: jsdom + `fake-indexeddb`; `test/ssr.test.ts`: node env, streaming SSR; `test/stories.test.tsx`: every story). Single test: `pnpm vitest run -t "<name>"`
+- `pnpm test` — Vitest (`test/hooks.test.ts`: jsdom + `fake-indexeddb`; `test/ssr.test.ts`: node env, streaming SSR; `test/indexed-db.test.ts`: store upgrade, cloning, cross-tab via two instances; `test/stories.test.tsx`: every story). Single test: `pnpm vitest run -t "<name>"`
 - `pnpm lint` / `pnpm lint:fix` — oxlint (`.oxlintrc.json`: typescript + react plugins incl. rules-of-hooks/exhaustive-deps; warnings fail `lint`)
 - `pnpm format` / `pnpm format:check` — oxfmt (defaults, no config)
 - `pnpm changeset` — add a changeset; versioning/CHANGELOG use Changesets (base branch `main`). See `PUBLISHING.md` for npm release steps.
@@ -34,11 +34,13 @@ Only `lib/` ships; `src/` holds the Storybook demo stories (`.storybook/main.ts`
 **How `useStorage` works:**
 
 - `useSyncExternalStore` reads `storage.getItem(key)` (raw string) as the snapshot; parsing happens after in a `useMemo`.
-- Change notification is a custom DOM event on `document` named `` `${storageName}-storage-${key}` ``; `setValue`/`removeValue` dispatch it so all hooks sharing name+key re-render. For a still-loading storage (`isLoading`), `subscribe` also fires once on `storage.ready`. No cross-tab sync (no `window` `storage` listener).
+- Change notification is a custom DOM event on `document` named `` `${storageName}-storage-${key}` ``; `setValue`/`removeValue` dispatch it so all hooks sharing name+key re-render. For a still-loading storage (`isLoading`), `subscribe` also fires once on `storage.ready`. Cross-tab: `subscribe` listens to `window` `storage` events (localStorage) and calls `storage.subscribe(key, fn)` when a storage has one (duck-typed; `IndexedDBStorage` does).
 - Functional `setValue` reads the current value from storage, not render state, so consecutive updates compose. Parse failures log and fall back to `initialValue`.
 - SSR: `isSSR()` makes storages the literal `"ssr"`; the server snapshot is `stringify(initialValue)`. Code must keep handling the `"ssr"` sentinel. `lib/index.ts` re-exports `StorageValue` with `"ssr"` excluded.
 - Overloads: types split into Nullable (no `initialValue` → `T | undefined`) and NonNullable variants intersected together; implementations are cast `as UseStorageFn` etc. Keep this pattern when adding hooks.
 
 **`IndexedDBStorage` (`lib/indexed-db.ts`)** implements the sync `Storage` interface over IndexedDB: an in-memory `Map` cache filled at construction (`ready` promise / `isReady` flag), reads served from cache, writes update cache then flush asynchronously. `ready` resolves even if IndexedDB fails (memory-only fallback). `createIndexedDBStorage` returns one shared instance per `dbName`/`storeName` — hooks must go through it, not `new`. IndexedDB hooks use an identity parser (structured clones, not JSON). The library must not touch IndexedDB at import time.
+
+`IndexedDBStorage` details: `setItem` stores a `structuredClone` (throws synchronously for uncloneable values). A missing object store is created by reopening at `version + 1`; `onversionchange` closes the connection and the next use reconnects. Cross-tab: after a write commits it posts `{ key }` (or `{}` for `clear`) on a `BroadcastChannel` per db/store; receivers re-read from IndexedDB, skipping keys with their own `pending` writes so a newer local write is not clobbered.
 
 `only-utils` (runtime dependency) provides `isDefined`.
