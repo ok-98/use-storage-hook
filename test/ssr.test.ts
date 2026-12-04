@@ -1,8 +1,13 @@
 // @vitest-environment node
 import { createElement as h, Suspense } from "react";
-import { renderToReadableStream } from "react-dom/server";
+import { renderToReadableStream, renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
-import { useSuspenseIndexedDBStorage, useSuspenseLocalStorage } from "../lib";
+import {
+  CookieStorageProvider,
+  useCookieStorage,
+  useSuspenseIndexedDBStorage,
+  useSuspenseLocalStorage,
+} from "../lib";
 
 const streamToString = async (el: ReturnType<typeof h>) => {
   const stream = await renderToReadableStream(el, {
@@ -22,4 +27,18 @@ test.each([
   const Child = () => h("p", null, useValue());
   const html = await streamToString(h(Suspense, { fallback: h("p", null, "FALLBACK") }, h(Child)));
   expect(html).toContain("FALLBACK");
+});
+
+test("useCookieStorage renders the request cookie inside CookieStorageProvider", () => {
+  const Child = () => h("p", null, useCookieStorage("theme", "light")[0]);
+  const withCookie = h(
+    CookieStorageProvider,
+    { cookies: `a=1; theme=${encodeURIComponent('"dark"')}` },
+    h(Child),
+  );
+  expect(renderToString(withCookie)).toContain("dark");
+  expect(renderToString(h(CookieStorageProvider, { cookies: undefined }, h(Child)))).toContain(
+    "light",
+  );
+  expect(renderToString(h(Child))).toContain("light");
 });

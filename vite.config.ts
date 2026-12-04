@@ -19,6 +19,8 @@ export default defineConfig({
     rollupOptions: {
       external: ["react", "react-dom"],
       output: {
+        // Hooks and CookieStorageProvider are client-only; lets RSC apps (Next.js) render the provider from a server component.
+        banner: '"use client";',
         globals: {
           react: "React",
           "react-dom": "ReactDOM",

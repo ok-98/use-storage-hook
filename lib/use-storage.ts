@@ -30,6 +30,8 @@ export const useStorage = <T>(
   key: string,
   initialValue?: T,
   customParser?: StorageParser<T>,
+  /** Read for the server snapshot (server render and hydration) instead of `initialValue`. */
+  serverStorage?: Pick<Storage, "getItem">,
 ) => {
   const { parse, stringify } = customParser ?? (jsonParser as StorageParser<T>);
 
@@ -69,7 +71,12 @@ export const useStorage = <T>(
   const rawValue = useSyncExternalStore(
     subscribe,
     () => (storage === "ssr" ? undefined : storage.getItem(key)),
-    () => (isDefined(initialValue) ? stringify(initialValue) : undefined),
+    () =>
+      serverStorage
+        ? serverStorage.getItem(key)
+        : isDefined(initialValue)
+          ? stringify(initialValue)
+          : undefined,
   );
 
   const safeParse = useCallback(

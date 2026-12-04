@@ -4,7 +4,11 @@ import { createElement, ReactNode, Suspense } from "react";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { expect, test, vi } from "vitest";
+import { renderToString } from "react-dom/server";
 import {
+  CookieStorageProvider,
+  useCookieStorage,
+  useMemoryStorage,
   useIndexedDBStorage,
   useLocalStorage,
   useSuspenseCustomStorage,
@@ -139,4 +143,41 @@ test("hydrating server fallback suspends on the client until IndexedDB loads", a
     });
   });
   await waitFor(() => expect(container.textContent).toBe("stored"));
+});
+
+test("useMemoryStorage shares values between hooks without persisting them", () => {
+  const a = renderHook(() => useMemoryStorage("mem", 0));
+  const b = renderHook(() => useMemoryStorage("mem", 0));
+  act(() => a.result.current[1]((n) => n + 1));
+  expect(b.result.current[0]).toBe(1);
+  expect(localStorage.getItem("mem")).toBeNull();
+});
+
+test("useCookieStorage writes an encoded JSON cookie and removes it", () => {
+  const a = renderHook(() => useCookieStorage("prefs", { theme: "light" }));
+  const b = renderHook(() => useCookieStorage("prefs", { theme: "light" }));
+  act(() => a.result.current[1]({ theme: "dark; x=1" }));
+  expect(document.cookie).toContain(`prefs=${encodeURIComponent('{"theme":"dark; x=1"}')}`);
+  expect(b.result.current[0]).toEqual({ theme: "dark; x=1" });
+  act(() => a.result.current[2]());
+  expect(document.cookie).not.toContain("prefs=");
+  expect(b.result.current[0]).toEqual({ theme: "light" });
+});
+
+test("CookieStorageProvider: server HTML shows the cookie value and hydrates without mismatch", async () => {
+  const header = `theme=${encodeURIComponent('"dark"')}`;
+  const Child = () => createElement("p", null, useCookieStorage("theme", "light")[0]);
+  const app = createElement(CookieStorageProvider, { cookies: header }, createElement(Child));
+  const container = document.createElement("div");
+  container.innerHTML = renderToString(app);
+  expect(container.textContent).toBe("dark");
+
+  document.cookie = `${header}; path=/`;
+  const onRecoverableError = vi.fn();
+  await act(async () => {
+    hydrateRoot(container, app, { onRecoverableError });
+  });
+  expect(onRecoverableError).not.toHaveBeenCalled();
+  expect(container.textContent).toBe("dark");
+  document.cookie = "theme=; path=/; max-age=0";
 });

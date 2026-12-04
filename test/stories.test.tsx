@@ -4,20 +4,27 @@ import React from "react";
 import { composeStories } from "@storybook/react-vite";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
+import * as cookieStories from "../src/Cookie.stories";
 import * as indexedDBStories from "../src/IndexedDB.stories";
 import * as localStorageStories from "../src/LocalStorage.stories";
+import * as memoryStories from "../src/Memory.stories";
 import * as sessionStorageStories from "../src/SessionStorage.stories";
 
 const local = composeStories(localStorageStories);
 const session = composeStories(sessionStorageStories);
 const idb = composeStories(indexedDBStories);
+const cookie = composeStories(cookieStories);
+const memory = composeStories(memoryStories);
 
 afterEach(cleanup);
 
-test.each(Object.entries({ ...local, ...session, ...idb }))("%s renders", (_, Story) => {
-  const { container } = render(<Story />);
-  expect(container.querySelector("h2")).toBeTruthy();
-});
+test.each(Object.entries({ ...local, ...session, ...idb, ...cookie, ...memory }))(
+  "%s renders",
+  (_, Story) => {
+    const { container } = render(<Story />);
+    expect(container.querySelector("h2")).toBeTruthy();
+  },
+);
 
 test("UserName persists across remounts", () => {
   const first = render(<local.UserName />);

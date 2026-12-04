@@ -2,14 +2,18 @@
   "name": "use-storage-hook",
   "version": "1.3.0",
   "private": false,
-  "description": "A React hook for managing localStorage and sessionStorage",
+  "description": "React hooks that persist state in localStorage, sessionStorage, IndexedDB, cookies, memory or any Storage backend, with SSR and Suspense support",
   "keywords": [
+    "cookie",
     "hook",
+    "indexeddb",
     "localStorage",
     "react",
     "sessionStorage",
+    "ssr",
     "state",
-    "storage"
+    "storage",
+    "suspense"
   ],
   "homepage": "https://github.com/ok-98/use-storage-hook#readme",
   "bugs": {

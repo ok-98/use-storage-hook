@@ -29,6 +29,8 @@ Only `lib/` ships; `src/` holds the Storybook demo stories (`.storybook/main.ts`
 - `useLocalStorage` / `useSessionStorage` → `baseStorages` in `types.ts`
 - `useCustomStorage` → caller-supplied `Storage` + optional `StorageParser`
 - `useIndexedDBStorage` → `createIndexedDBStorage(dbName, storeName)` with an identity parser (values stored raw, not JSON)
+- `useMemoryStorage` → one module-level `MemoryStorage` (`"ssr"` on the server: module state there is shared across requests)
+- `useCookieStorage` → `CookieStorage` (`lib/cookie-storage.ts`, `document.cookie`, URI-encoded JSON). `CookieStorageProvider` puts the request's `Cookie` header in context; the hook passes it to `useStorage` as `serverStorage`, which replaces `initialValue` as the server snapshot (server render and hydration). The bundle gets a `"use client"` banner (`vite.config.ts`) so RSC apps can render the provider.
 - `useSuspense*` variants → same core, require `initialValue` (return type never `undefined`), plus `suspense-utils.ts`:
   - `throwIfServer()` throws an **Error** on the server so React streams the fallback and client-renders the boundary. Never throw a promise there: streaming SSR would wait on it forever (covered by `test/ssr.test.ts`).
   - `suspendUntilReady(storage)` throws `storage.ready` on the client while a storage is loading (duck-typed: `isReady === false` + thenable `ready`). Used by the IndexedDB and custom Suspense hooks. Only works because the storage instance is shared at module level — state created in a suspended render is discarded.
