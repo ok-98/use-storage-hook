@@ -1,5 +1,25 @@
 # use-storage-hook
 
+## 1.4.0
+
+### Minor Changes
+
+- 47fb663: Add cookie and in-memory storage:
+
+  - `useCookieStorage(key, initialValue?, options?)` stores a value as a JSON cookie (`path`, `domain`, `maxAge`, `sameSite`, `secure`). Inside `CookieStorageProvider cookies={cookieHeader}`, server rendering and hydration use the request's cookie instead of `initialValue`, so there is no flash after hydration.
+  - `useMemoryStorage(key, initialValue?)` shares a value between components without persisting it.
+  - `CookieStorage` and `MemoryStorage` classes are exported for use with `useCustomStorage`.
+  - The bundles now start with `"use client"`, so React Server Components apps (e.g. Next.js App Router) can render `CookieStorageProvider` from a server component.
+
+### Patch Changes
+
+- b22c835: Fix value edge cases and blocked storage:
+
+  - `setValue(undefined)` now removes the key. Before, it saved the string `"undefined"`, which then failed to parse and logged a warning on every mount.
+  - A stored `null` is now returned as `null` (also to functional updates) instead of being replaced by `initialValue`.
+  - Importing the library no longer throws when the browser blocks `localStorage`/`sessionStorage` (sandboxed iframes, cookies disabled). The hooks log a warning, return `initialValue` and skip persisting.
+  - `removeValue` without usable storage now warns `storage unavailable` instead of claiming the environment is not a client.
+
 ## 1.3.0
 
 ### Minor Changes

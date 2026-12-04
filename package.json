@@ -1,6 +1,6 @@
 {
   "name": "use-storage-hook",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": false,
   "description": "React hooks that persist state in localStorage, sessionStorage, IndexedDB, cookies, memory or any Storage backend, with SSR and Suspense support",
   "keywords": [
